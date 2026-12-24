@@ -742,10 +742,8 @@ ${saveToEnv ? "Private key has been saved to environment variables for this sess
     },
     async ({ name, provider, chainId }) => {
       try {
-        const ethProvider = await ethersService.getProvider(provider, chainId);
-        
         // Resolve the ENS name to an address
-        const address = await ethProvider.resolveName(name);
+        const address = await ethersService.resolveName(name, provider, chainId);
         
         if (!address) {
           return {

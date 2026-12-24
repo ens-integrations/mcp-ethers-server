@@ -195,7 +195,8 @@ export class EthersService {
             if (error instanceof ConfigurationError) {
                 logger.info("No Alchemy API key found, using default provider");
                 const ethersNetwork = networkToEthersMap[network] || network.toLowerCase().replace(/ /g, "-");
-                return ethers.getDefaultProvider(ethersNetwork);
+                // Without our own key, skip ethers' shared Alchemy key: it is rate limited and stalls the fallback provider
+                return ethers.getDefaultProvider(ethersNetwork, { alchemy: "-" });
             }
             throw new NetworkError(`Failed to create provider for network ${network}`, {
                 network, error
@@ -504,6 +505,10 @@ export class EthersService {
             const selectedProvider = this.getProvider(provider, chainId);
             return await selectedProvider.resolveName(name);
         } catch (error) {
+            // The ENS Universal Resolver reverts when a name has no resolver, i.e. it is not registered
+            if (ethers.isError(error, "CALL_EXCEPTION") && error.reason === "ResolverNotFound(bytes)") {
+                return null;
+            }
             this.handleProviderError(error, "resolve ENS name", { name });
         }
     }
