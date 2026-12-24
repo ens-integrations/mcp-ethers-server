@@ -496,6 +496,10 @@ export class EthersService {
             const selectedProvider = this.getProvider(provider, chainId);
             return await selectedProvider.lookupAddress(address);
         } catch (error) {
+            // The ENS Universal Resolver reverts when the primary name does not resolve back to the address
+            if (ethers.isError(error, "CALL_EXCEPTION") && error.reason === "ReverseAddressMismatch(string,bytes)") {
+                return null;
+            }
             this.handleProviderError(error, "look up ENS name for address", { address });
         }
     }
